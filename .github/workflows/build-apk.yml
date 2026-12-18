@@ -23,10 +23,26 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Find Gradle Root & Build Debug APK
+      - name: Unzip (if needed) & Build Debug APK
         run: |
-          GRADLE_DIR=$(dirname "$(find . -maxdepth 3 -name 'settings.gradle.kts' | head -n 1)")
-          echo "Found Gradle project in: $GRADLE_DIR"
+          echo "Repo contents:"
+          ls -la
+
+          if [ -z "$(find . -name 'settings.gradle.kts' -o -name 'settings.gradle')" ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name '*.zip' | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Found ZIP: $ZIP_FILE — extracting..."
+              unzip -o "$ZIP_FILE" -d extracted_project
+            else
+              echo "ERROR: Neither settings.gradle.kts nor a .zip file found!"
+              find . -maxdepth 4
+              exit 1
+            fi
+          fi
+
+          SETTINGS=$(find . \( -name 'settings.gradle.kts' -o -name 'settings.gradle' \) | head -n 1)
+          GRADLE_DIR=$(dirname "$SETTINGS")
+          echo "Building Gradle project in: $GRADLE_DIR"
           cd "$GRADLE_DIR"
           gradle assembleDebug
 
